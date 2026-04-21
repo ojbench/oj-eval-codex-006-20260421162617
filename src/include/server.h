@@ -3,6 +3,8 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <string>
+#include <utility>
 
 /*
  * You may need to define some global variables for the information of the game map here.
@@ -28,9 +30,65 @@ int game_state;  // The state of the game, 0 for continuing, 1 for winning, -1 f
  * where X stands for a mine block and . stands for a normal block. After executing this function, your game map
  * would be initialized, with all the blocks unvisited.
  */
+namespace {
+constexpr int MAXN = 35;
+bool is_mine[MAXN][MAXN];
+bool visited_[MAXN][MAXN];
+bool marked_[MAXN][MAXN];
+int adj_cnt_[MAXN][MAXN];
+int visited_nonmine_count_ = 0;
+int marked_correct_count_ = 0;
+
+inline bool inb(int r, int c) { return r >= 0 && r < rows && c >= 0 && c < columns; }
+
+int neighbors_mine_count(int r, int c) {
+  int cnt = 0;
+  for (int dr = -1; dr <= 1; ++dr) {
+    for (int dc = -1; dc <= 1; ++dc) {
+      if (dr == 0 && dc == 0) continue;
+      int nr = r + dr, nc = c + dc;
+      if (inb(nr, nc) && is_mine[nr][nc]) ++cnt;
+    }
+  }
+  return cnt;
+}
+
+void recompute_counts() {
+  for (int i = 0; i < rows; ++i) {
+    for (int j = 0; j < columns; ++j) {
+      adj_cnt_[i][j] = neighbors_mine_count(i, j);
+    }
+  }
+}
+
+void reset_state() {
+  for (int i = 0; i < MAXN; ++i) {
+    for (int j = 0; j < MAXN; ++j) {
+      is_mine[i][j] = false;
+      visited_[i][j] = false;
+      marked_[i][j] = false;
+      adj_cnt_[i][j] = 0;
+    }
+  }
+  visited_nonmine_count_ = 0;
+  marked_correct_count_ = 0;
+}
+} // namespace
+
 void InitMap() {
   std::cin >> rows >> columns;
-  // TODO (student): Implement me!
+  game_state = 0;
+  total_mines = 0;
+  reset_state();
+  std::string line;
+  for (int i = 0; i < rows; ++i) {
+    std::cin >> line;
+    for (int j = 0; j < columns; ++j) {
+      is_mine[i][j] = (line[j] == 'X');
+      if (is_mine[i][j]) ++total_mines;
+    }
+  }
+  recompute_counts();
 }
 
 /**

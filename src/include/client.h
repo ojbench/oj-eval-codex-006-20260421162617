@@ -33,8 +33,16 @@ void Execute(int r, int c, int type);
  * @details This function is designed to initialize the game. It should be called at the beginning of the game, which
  * will read the scale of the game map and the first step taken by the server (see README).
  */
+namespace {
+constexpr int MAXN_C = 35;
+char view_map[MAXN_C][MAXN_C];
+}
+
 void InitGame() {
-  // TODO (student): Initialize all your global variables!
+  // Initialize internal view as unknown
+  for (int i = 0; i < MAXN_C; ++i) {
+    for (int j = 0; j < MAXN_C; ++j) view_map[i][j] = '?';
+  }
   int first_row, first_column;
   std::cin >> first_row >> first_column;
   Execute(first_row, first_column, 0);
@@ -51,7 +59,13 @@ void InitGame() {
  *     01?
  */
 void ReadMap() {
-  // TODO (student): Implement me!
+  for (int i = 0; i < rows; ++i) {
+    for (int j = 0; j < columns; ++j) {
+      char ch;
+      std::cin >> ch;
+      view_map[i][j] = ch;
+    }
+  }
 }
 
 /**
@@ -60,11 +74,66 @@ void ReadMap() {
  * @details This function is designed to decide the next step when playing the client's (or player's) role. Open up your
  * mind and make your decision here! Caution: you can only execute once in this function.
  */
+static inline bool inb_c(int r, int c) { return r >= 0 && r < rows && c >= 0 && c < columns; }
+
 void Decide() {
-  // TODO (student): Implement me!
-  // while (true) {
-  //   Execute(0, 0);
-  // }
+  // Rule 1: If a number cell has all its mines marked, auto-explore
+  for (int i = 0; i < rows; ++i) {
+    for (int j = 0; j < columns; ++j) {
+      char ch = view_map[i][j];
+      if (ch >= '0' && ch <= '8') {
+        int number = ch - '0';
+        int marked = 0, unknown = 0;
+        for (int dr = -1; dr <= 1; ++dr) {
+          for (int dc = -1; dc <= 1; ++dc) {
+            if (dr == 0 && dc == 0) continue;
+            int nr = i + dr, nc = j + dc;
+            if (!inb_c(nr, nc)) continue;
+            if (view_map[nr][nc] == '@') ++marked;
+            if (view_map[nr][nc] == '?') ++unknown;
+          }
+        }
+        if (marked == number && unknown > 0) {
+          Execute(i, j, 2);
+          return;
+        }
+      }
+    }
+  }
+
+  // Rule 2: If number - marked == unknown, mark one unknown neighbor
+  for (int i = 0; i < rows; ++i) {
+    for (int j = 0; j < columns; ++j) {
+      char ch = view_map[i][j];
+      if (ch >= '0' && ch <= '8') {
+        int number = ch - '0';
+        int marked = 0, unknown = 0; int tu = -1, tv = -1;
+        for (int dr = -1; dr <= 1; ++dr) {
+          for (int dc = -1; dc <= 1; ++dc) {
+            if (dr == 0 && dc == 0) continue;
+            int nr = i + dr, nc = j + dc;
+            if (!inb_c(nr, nc)) continue;
+            if (view_map[nr][nc] == '@') ++marked;
+            if (view_map[nr][nc] == '?') { ++unknown; tu = nr; tv = nc; }
+          }
+        }
+        if (unknown > 0 && number - marked == unknown) {
+          Execute(tu, tv, 1);
+          return;
+        }
+      }
+    }
+  }
+
+  // Fallback: visit the first unknown cell
+  for (int i = 0; i < rows; ++i) {
+    for (int j = 0; j < columns; ++j) {
+      if (view_map[i][j] == '?') {
+        Execute(i, j, 0);
+        return;
+      }
+    }
+  }
 }
 
 #endif
